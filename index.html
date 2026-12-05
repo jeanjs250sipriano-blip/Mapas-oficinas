@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#D91F26">
+<title>Equipeças Mapa</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23D91F26'/%3E%3Cpath d='M32 12c-8 0-14 6-14 14 0 10 14 26 14 26s14-16 14-26c0-8-6-14-14-14z' fill='%23fff'/%3E%3Ccircle cx='32' cy='26' r='5' fill='%23D91F26'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="styles.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <a id="btnVoltar" class="icone-btn" href="#" title="Voltar ao Equipeças Rota" aria-label="Voltar ao Equipeças Rota"></a>
+    <div id="buscaBox">
+      <input id="busca" type="search" placeholder="Buscar oficina, endereço ou bairro" autocomplete="off" aria-label="Buscar oficina">
+      <div id="resultadosBusca" class="resultados oculto" role="listbox"></div>
+    </div>
+    <button id="btnAjustesTop" class="icone-btn so-desktop" title="Ajustes" aria-label="Ajustes" data-ic="info"></button>
+    <span id="statusDot" class="dot" title="Conectando..."></span>
+  </header>
+
+  <div id="mapa"></div>
+  <div id="avisoMapa" class="aviso-mapa oculto"></div>
+
+  <aside id="painelRotas" class="painel" aria-label="Rotas">
+    <div id="arrasto" class="arrasto" aria-hidden="true"><i></i></div>
+    <div class="painel-topo">
+      <div id="resumo" class="resumo"></div>
+      <div class="linha-btns"><button class="btn pequeno" id="btnEnquadrar">Ver tudo</button><button class="btn pequeno" id="btnRegiao">Região</button></div>
+      <div class="busca-rota">
+        <label for="buscaRota" id="lblBuscaRota">Adicionar à Rota 1</label>
+        <input id="buscaRota" type="search" placeholder="Buscar para adicionar..." autocomplete="off">
+        <div id="resultadosRota" class="lista-res"></div>
+      </div>
+    </div>
+    <div id="listaRotas" class="painel-corpo"></div>
+  </aside>
+
+  <section id="cardOficina" class="card oculto" aria-live="polite"></section>
+
+  <nav id="bottombar">
+    <button class="tab-btn ativo" data-tab="mapa"><span class="ic" data-ic="mapa"></span>Mapa</button>
+    <button class="tab-btn" data-tab="rotas"><span class="ic" data-ic="rota"></span>Rotas</button>
+    <button class="tab-btn" data-tab="ajustes"><span class="ic" data-ic="info"></span>Ajustes</button>
+  </nav>
+</div>
+
+<div id="modalSenha" class="modal oculto"><div class="modal-caixa">
+  <h3>Senha operacional</h3><p class="legenda">A mesma usada no Equipeças Rota.</p>
+  <input id="inputSenha" type="password" inputmode="numeric" autocomplete="off" placeholder="Senha">
+  <div class="linha-btns"><button class="btn" data-fechar="modalSenha">Cancelar</button><button class="btn primario" id="btnSenhaOk">Confirmar</button></div>
+</div></div>
+
+<div id="modalEditar" class="modal oculto"><div class="modal-caixa grande">
+  <h3>Editar oficina</h3>
+  <form id="formEditar" autocomplete="off" onsubmit="return false"></form>
+  <div id="erroEditar" class="erro-txt"></div>
+  <div class="linha-btns"><button class="btn" data-fechar="modalEditar">Cancelar</button><button class="btn primario" id="btnSalvarEdicao">Salvar</button></div>
+</div></div>
+
+<div id="modalAjustes" class="modal oculto"><div class="modal-caixa grande">
+  <h3>Ajustes e diagnóstico</h3><div id="conteudoAjustes"></div>
+  <div class="linha-btns"><button class="btn primario" data-fechar="modalAjustes">Fechar</button></div>
+</div></div>
+
+<div id="toast" class="toast"></div>
+
+<script src="firebase-config.js"></script>
+<script src="config.js"></script>
+<script src="roteamento.js"></script>
+<script src="rotas-store.js"></script>
+<script src="dados.js"></script>
+<script src="mapa.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
