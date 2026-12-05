@@ -29,22 +29,22 @@
   }
 
   function montar() {
-    map.addSource('oficinas', { type: 'geojson', data: geo, cluster: true, clusterRadius: 48, clusterMaxZoom: 13 });
+    map.addSource('oficinas', { type: 'geojson', data: geo, cluster: true, clusterRadius: 42, clusterMaxZoom: 13 });
     map.addSource('sel', { type: 'geojson', data: vazio() });
     for (let i = 0; i < 4; i++) map.addSource('r' + i, { type: 'geojson', data: vazio() });
 
     map.addLayer({ id: 'cl', type: 'circle', source: 'oficinas', filter: ['has', 'point_count'], paint: {
-      'circle-color': ['step', ['get', 'point_count'], '#F2575D', 10, '#E8353D', 30, '#B3161C'],
-      'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 25],
-      'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(255,255,255,.9)' } });
+      'circle-color': ['step', ['get', 'point_count'], '#EF6A6F', 10, '#E34A50', 30, '#C42B31'],
+      'circle-radius': ['step', ['get', 'point_count'], 11, 10, 14, 30, 18],
+      'circle-opacity': .82, 'circle-stroke-width': 2, 'circle-stroke-color': 'rgba(255,255,255,.9)' } });
     map.addLayer({ id: 'cl-n', type: 'symbol', source: 'oficinas', filter: ['has', 'point_count'],
-      layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true },
+      layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 11, 'text-allow-overlap': true },
       paint: { 'text-color': '#fff' } });
     map.addLayer({ id: 'pt', type: 'circle', source: 'oficinas', filter: ['!', ['has', 'point_count']], paint: {
-      'circle-color': '#D91F26', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 4, 14, 7, 17, 9],
-      'circle-stroke-width': 2, 'circle-stroke-color': '#fff' } });
+      'circle-color': '#D91F26', 'circle-radius': ['interpolate', ['linear'], ['zoom'], 8, 3, 14, 5, 17, 7],
+      'circle-stroke-width': 1.5, 'circle-stroke-color': '#fff' } });
     map.addLayer({ id: 'sel', type: 'circle', source: 'sel', paint: {
-      'circle-radius': 15, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': '#0F172A' } });
+      'circle-radius': 12, 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-width': 3, 'circle-stroke-color': '#0F172A' } });
     // linhas das rotas ficam ABAIXO dos pontos das oficinas
     for (let i = 0; i < 4; i++) {
       const cor = C.ROTAS[i].cor, src = 'r' + i;
@@ -55,6 +55,7 @@
       map.addLayer({ id: src + 'r', type: 'line', source: src, filter: ['==', ['get', 't'], 'r'], layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: { 'line-color': cor, 'line-width': 5 } }, 'cl');
     }
+    realcarCidades();
     map.on('click', (e) => {
       const b = [[e.point.x - 12, e.point.y - 12], [e.point.x + 12, e.point.y + 12]];
       const fs = map.queryRenderedFeatures(b, { layers: ['cl', 'pt'] });
@@ -72,6 +73,24 @@
       .setLngLat([C.LOJA.lng, C.LOJA.lat]).addTo(map);
     pronto = true;
     fila.splice(0).forEach((f) => f());
+  }
+  /* Nomes de cidades mais fortes (e visíveis em zooms menores). Mexe só nos rótulos de lugares do estilo base. */
+  function realcarCidades() {
+    try {
+      const ids = [];
+      (map.getStyle().layers || []).forEach((l) => {
+        if (l.type !== 'symbol' || l['source-layer'] !== 'place') return;
+        ids.push(l.id);
+        if (!/city|town/.test(l.id)) return;
+        map.setLayerZoomRange(l.id, 0, 24);
+        map.setLayoutProperty(l.id, 'text-size', ['interpolate', ['linear'], ['zoom'], 7, 13, 11, 18, 14, 22]);
+        map.setLayoutProperty(l.id, 'text-padding', 2);
+        map.setPaintProperty(l.id, 'text-color', '#111827');
+        map.setPaintProperty(l.id, 'text-halo-color', '#ffffff');
+        map.setPaintProperty(l.id, 'text-halo-width', 2);
+      });
+      console.info('[mapa] camadas de lugares do estilo:', ids.join(', '));
+    } catch (e) { console.warn('[mapa] não foi possível realçar cidades:', e && e.message); }
   }
   function el(tag, cls, html) { const e = document.createElement(tag); e.className = cls; if (html != null) e.innerHTML = html; return e; }
 

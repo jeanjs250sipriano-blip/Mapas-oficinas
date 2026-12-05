@@ -10,7 +10,7 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', x: '<path d="M18 6L6 18M6 6l12 12"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0112 6c6.5 0 10 6 10 6a17 17 0 01-3 3.7M6.6 6.6A17 17 0 002 12s3.5 6 10 6a10 10 0 004.2-.9"/>',
-    up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', plus: '<path d="M12 5v14M5 12h14"/>'
+    up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', plus: '<path d="M12 5v14M5 12h14"/>', min: '<path d="M5 12h14"/>'
   };
   const ic = (n) => '<svg class="i" viewBox="0 0 24 24">' + ICONS[n] + '</svg>';
   const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -19,7 +19,7 @@
   const provedor = R.criarProvedorOsrm(C);
 
   let rotas = RotasStore.carregar(), oficinas = [], porId = new Map(), senhaCb = null, dadosPronto = false;
-  const ui = { ativa: 0, aberta: null, otimizando: new Set(), gps: {}, escolhendoOrigem: null, cardId: null, editId: null, editVersao: 0 };
+  const ui = { ativa: 0, aberta: null, otimizando: new Set(), gps: {}, escolhendoOrigem: null, cardId: null, cardMin: false, editId: null, editVersao: 0 };
   ui.aberta = rotas.findIndex((r) => r); if (ui.aberta < 0) ui.aberta = null; else ui.ativa = ui.aberta;
 
   /* ------------------------------------------------ utilidades ------------------------------------------------ */
@@ -184,13 +184,13 @@
   /* ------------------------------------------------ card da oficina ------------------------------------------------ */
   function abrirCard(id, mudarZoom) {
     const o = porId.get(id); if (!o) return;
-    ui.cardId = id; $('#cardOficina').classList.remove('oculto'); renderCard();
+    ui.cardId = id; ui.cardMin = false; $('#cardOficina').classList.remove('oculto'); renderCard();
     if (!largo()) $('#painelRotas').classList.add('escondido');
     Mapa.destacar(ok(o) ? o : null);
     if (ok(o)) requestAnimationFrame(() => Mapa.focar(o, largo() ? 0 : $('#cardOficina').offsetHeight, mudarZoom));
   }
   function fecharCard() {
-    ui.cardId = null; $('#cardOficina').classList.add('oculto'); $('#painelRotas').classList.remove('escondido'); Mapa.destacar(null); Mapa.folga(0);
+    ui.cardId = null; ui.cardMin = false; $('#cardOficina').classList.add('oculto'); $('#painelRotas').classList.remove('escondido'); Mapa.destacar(null); Mapa.folga(0);
   }
   function renderCard(soChips) {
     const el = $('#cardOficina'); if (!ui.cardId) return;
@@ -200,7 +200,8 @@
     if (soChips && $('.rotas-add', el)) { $('.rotas-add', el).innerHTML = chips; return; }
     const tel = o.telefone ? String(o.telefone).replace(/[^\d+]/g, '') : '', link = R.linkOficina(o);
     const local = [o.bairro, o.cidade, o.estado].filter(Boolean).join(' · ');
-    el.innerHTML = '<button class="mini fechar" data-a="fechar-card" aria-label="Fechar">' + ic('x') + '</button><h2>' + esc(o.nome) + '</h2><div class="linhas">' +
+    el.classList.toggle('mini', ui.cardMin);
+    el.innerHTML = '<button class="mini fechar" data-a="fechar-card" aria-label="Fechar">' + ic('x') + '</button><button class="mini minimizar" data-a="min-card" aria-label="Recolher ou expandir" title="Recolher / expandir">' + ic(ui.cardMin ? 'up' : 'min') + '</button><h2>' + esc(o.nome) + '</h2><div class="linhas">' +
       (o.endereco ? '<span><b>Endereço:</b> ' + esc(o.endereco) + '</span>' : '') + (local ? '<span><b>Local:</b> ' + esc(local) + '</span>' : '') +
       (tel ? '<span><b>Telefone:</b> <a href="tel:' + esc(tel) + '">' + esc(o.telefone) + '</a></span>' : '') +
       (ok(o) ? '<span><b>Coordenadas:</b> <span class="coord">' + o.lat.toFixed(6) + ', ' + o.lng.toFixed(6) + '</span></span>' : '<span style="color:#B91C1C"><b>Sem coordenadas válidas</b> — use Editar para informar. Não aparece no mapa.</span>') +
@@ -267,7 +268,12 @@
   }
 
   /* ------------------------------------------------ painel de rotas ------------------------------------------------ */
+  function setRecolhido(v) {
+    painel().classList.toggle('recolhido', v); $('#btnAbrirPainel').classList.toggle('oculto', !v);
+    try { localStorage.setItem('equipecas_mapa_painel_recolhido', v ? '1' : '0'); } catch (_) {}
+  }
   function renderResumo() {
+    $('#pillN').textContent = rotas.reduce((s, r) => s + (r ? ativas(r).length : 0), 0);
     $('#resumo').innerHTML = C.ROTAS.map((c, i) => {
       const r = rotas[i];
       return '<div class="rs ' + (!r ? 'vazia' : !r.visivel ? 'oculta' : '') + '" data-a="resumo" data-r="' + i + '" title="' + (r ? r.nome : 'Rota ' + (i + 1)) + '"><i style="background:' + c.cor + '"></i><b>' + (r ? ativas(r).length : 0) + '</b>R' + (i + 1) + (r && r.distKm ? ' · ' + Math.round(r.distKm) + ' km' : '') + '</div>';
@@ -418,6 +424,8 @@
     });
     Mapa.setRotas(rotas); renderResumo(); renderRotas(); setSheet('meio');
     if (largo()) painel().classList.add('aberto');
+    try { if (localStorage.getItem('equipecas_mapa_painel_recolhido') === '1') setRecolhido(true); } catch (_) {}
+    $('#btnRecolher').onclick = () => setRecolhido(true); $('#btnAbrirPainel').onclick = () => setRecolhido(false);
     Dados.iniciar({ aoMudar: aoMudarDados, aoStatus: atualizarStatus });
 
     const busca = $('#busca'), box = $('#resultadosBusca');
@@ -446,6 +454,7 @@
       const el = e.target.closest('[data-a]'); if (!el) return;
       const o = porId.get(ui.cardId); if (!o) return;
       if (el.dataset.a === 'fechar-card') fecharCard();
+      else if (el.dataset.a === 'min-card') { ui.cardMin = !ui.cardMin; renderCard(); if (!largo()) Mapa.folga(ui.cardMin ? 0 : $('#cardOficina').offsetHeight); }
       else if (el.dataset.a === 'editar') pedirSenha(() => abrirEdicao(o.id));
       else if (el.dataset.a === 'toggle-rota') { const i = +el.dataset.r; if (noRota(i, o.id)) removerParada(i, o.id); else addParada(i, o.id); }
     });
