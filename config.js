@@ -6,9 +6,12 @@ window.APP_CONFIG = {
   /* Loja Equipeças (mesma coordenada de SEDE_EQUIPECAS no app.js do Equipeças Rota) */
   LOJA: { lat: -25.538823, lng: -49.3014834, label: 'Equipeças' },
 
-  /* Região de trabalho [oeste, sul, leste, norte]: Curitiba, SJP, Fazenda Rio Grande, Araucária, Rio Branco do Sul, Mandirituba...
-     O mapa só trava a navegação nesta área. Se existir oficina/origem fora dela, o limite cresce sozinho. */
-  REGIAO: [-49.85, -25.92, -48.95, -25.12],
+  /* Vista inicial / botão "Região" [oeste, sul, leste, norte]: Curitiba, SJP, Fazenda Rio Grande, Araucária, Rio Branco do Sul, Mandirituba... */
+  VISTA_INICIAL: [-49.85, -25.92, -48.95, -25.12],
+
+  /* Limite de navegação: um pouco maior que a vista inicial, para dar folga de arrastar/afastar.
+     Se existir oficina/origem fora dele, o limite cresce sozinho. */
+  REGIAO: [-50.05, -26.1, -48.75, -24.95],
 
   /* Mapa vetorial claro do OpenFreeMap (sem chave, sem cadastro). Trocar de provedor = trocar esta URL de estilo. */
   MAP_STYLE: 'https://tiles.openfreemap.org/styles/liberty',

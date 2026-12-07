@@ -155,3 +155,41 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stro
   .pill.oculto{display:none}
   .pill i{font-style:normal;background:var(--primaria);color:#fff;border-radius:10px;min-width:20px;padding:1px 6px;font-size:12px;font-weight:700;text-align:center}
 }
+
+/* ===== v3: Nova rota, pesquisa melhor, painel grande no computador ===== */
+.resumo{display:flex;gap:6px;flex-wrap:wrap}.resumo:empty{display:none}
+.rs{flex:1;min-width:64px;max-width:120px}
+.btn-nova{width:100%;min-height:48px;font-size:15px}
+.res mark{background:#FEF08A;color:inherit;border-radius:3px;padding:0 1px}
+.chip.novo{width:auto;padding:0 10px;background:#fff!important;color:var(--primaria)!important;border:1.5px dashed var(--primaria);box-shadow:none;white-space:nowrap}
+.rotas-add .chip.novo{height:40px;border-radius:12px}
+.btn-add{flex-shrink:0;min-height:40px;border:0;border-radius:12px;padding:0 14px;font-size:13px;font-weight:700;box-shadow:var(--sombra-sm);white-space:nowrap}
+.btn-add.on{background:#fff!important;color:var(--sec)!important;border:1.5px solid var(--borda)}
+.lista-res .res{padding:11px 12px;border-bottom:1px solid #F1F4F9;border-radius:0;background:#fff}
+.lista-res{background:#fff;border:1px solid var(--borda);border-radius:12px;max-height:230px;overflow:auto}
+.lista-res .res b{white-space:normal} .lista-res .res small{white-space:normal;line-height:1.35}
+.cont-res{padding:6px 12px;font-size:12px;color:var(--sec);background:var(--fundo);position:sticky;top:0}
+.res-cab{padding:8px 10px 4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--sec)}
+.res-end{color:var(--primaria);font-weight:600;font-size:13.5px;border-top:1px solid #F1F4F9}
+.res-vazio.erro{color:#B91C1C}
+.vazio-rotas{background:#fff;border:1.5px dashed var(--borda);border-radius:16px;padding:18px;text-align:center;color:var(--sec);font-size:14px;line-height:1.45}
+.mk-pino{width:26px;height:26px;display:block} .mk-pino i{display:block;width:22px;height:22px;margin:0 2px;background:#0F172A;border:3px solid #fff;border-radius:50% 50% 50% 0;transform:rotate(-45deg);box-shadow:0 3px 8px rgba(0,0,0,.4)}
+.linha-geo{display:flex;gap:6px} .linha-geo .btn{flex-shrink:0}
+#geoSug .res{border:1px solid var(--borda);border-radius:10px;margin-bottom:6px}
+.btn-ocultar{flex:1;min-height:52px;border:0;border-radius:14px;color:#fff;font-size:15px;display:flex;align-items:center;justify-content:center;gap:10px;background:linear-gradient(180deg,#334155,#0F172A);box-shadow:var(--sombra-md)}
+.btn-ocultar:active{transform:scale(.985)}
+.topo-linha{display:none}
+@media (min-width:900px){
+  .topo-linha{display:flex;gap:8px;align-items:stretch;font-size:inherit}
+  .topo-linha .btn{min-height:52px;flex-shrink:0}
+  .painel{width:clamp(460px,50vw,1000px)}
+  .painel.cheio{width:calc(100vw - 24px)}
+  .painel-topo{padding:12px 14px 8px}
+  .painel-corpo{padding:0 14px 16px}
+  .lista-res{max-height:min(40vh,440px)}
+  .pill{padding:0 22px 0 18px;height:56px;border-radius:28px;font-size:16px;gap:10px;border:0;color:#fff;background:linear-gradient(180deg,#334155,#0F172A)}
+  .pill i{background:var(--primaria)}
+  .painel.cheio .painel-corpo{columns:2;column-gap:14px} .painel.cheio .rota{break-inside:avoid}
+}
+@media (max-width:899px){.painel.s-min #btnNovaRota{display:none}}
+#topbar{z-index:50}

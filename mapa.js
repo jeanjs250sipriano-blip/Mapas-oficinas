@@ -6,7 +6,9 @@
   'use strict';
   const C = global.APP_CONFIG, VALIDA = (a, b) => global.Roteamento.coordsValidas(a, b);
   let map, pronto = false, fila = [], cb = {}, geo = { type: 'FeatureCollection', features: [] }, tGeo = null, tLim = null;
-  let mkRotas = [], mkLoja = null, mkOrigens = [];
+  let mkRotas = [], mkLoja = null, mkOrigens = [], mkPino = null;
+  const PAD = { top: 0, bottom: 0, left: 0, right: 0 };   // área coberta por painéis (a câmera centraliza no que sobra)
+  const comPad = (x) => ({ top: x + PAD.top, bottom: x + PAD.bottom, left: x + PAD.left, right: x + PAD.right });
   const ATUAL = { oficinas: [], rotas: [null, null, null, null] };
 
   const aoPronto = (fn) => (pronto ? fn() : fila.push(fn));
@@ -15,10 +17,10 @@
 
   function iniciar(id, callbacks) {
     cb = callbacks || {};
-    const [w, s, e, n] = C.REGIAO;
+    const [w, s, e, n] = C.REGIAO, [vw, vs, ve, vn] = C.VISTA_INICIAL;
     map = new maplibregl.Map({
-      container: id, style: C.MAP_STYLE, bounds: [[w, s], [e, n]], fitBoundsOptions: { padding: 10 },
-      maxBounds: [[w, s], [e, n]], minZoom: 8, maxZoom: 19, attributionControl: false, dragRotate: false, pitchWithRotate: false
+      container: id, style: C.MAP_STYLE, bounds: [[vw, vs], [ve, vn]], fitBoundsOptions: { padding: 10 },
+      maxBounds: [[w, s], [e, n]], minZoom: 7.5, maxZoom: 19, attributionControl: false, dragRotate: false, pitchWithRotate: false
     });
     map.touchZoomRotate.disableRotation();
     map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -138,10 +140,12 @@
   }
 
   /* ---- câmera ---- */
-  function focar(o, padBottom, mudarZoom) {
-    const opt = { center: [o.lng, o.lat], duration: 700, padding: { top: 60, bottom: padBottom || 0, left: 0, right: 0 } };
-    if (mudarZoom) opt.zoom = Math.max(map.getZoom(), 15.5);
-    aoPronto(() => map.easeTo(opt));
+  function focar(o, mudarZoom) {
+    aoPronto(() => {
+      const opt = { center: [o.lng, o.lat], duration: 700, padding: comPad(0) };
+      if (mudarZoom) opt.zoom = Math.max(map.getZoom(), 15.5);
+      map.easeTo(opt);
+    });
   }
   function destacar(o) {
     aoPronto(() => map.getSource('sel').setData(o && VALIDA(o.lat, o.lng)
@@ -153,12 +157,17 @@
     aoPronto(() => {
       const b = new maplibregl.LngLatBounds();
       ps.forEach((p) => b.extend([p.lng, p.lat]));
-      map.fitBounds(b, Object.assign({ padding: 70, maxZoom: 16, duration: 700 }, opts || {}));
+      map.fitBounds(b, Object.assign({ padding: comPad(70), maxZoom: 16, duration: 700 }, opts || {}));
     });
   }
-  function regiao() { const [w, s, e, n] = C.REGIAO; aoPronto(() => map.fitBounds([[w, s], [e, n]], { padding: 10, duration: 700 })); }
+  function regiao() { const [w, s, e, n] = C.VISTA_INICIAL; aoPronto(() => map.fitBounds([[w, s], [e, n]], { padding: comPad(10), duration: 700 })); }
   function redimensionar() { if (map) map.resize(); }
-  function folga(px) { aoPronto(() => map.easeTo({ padding: { top: 0, bottom: px || 0, left: 0, right: 0 }, duration: 250 })); }
+  function margem(m) { Object.assign(PAD, { top: 0, bottom: 0, left: 0, right: 0 }, m || {}); aoPronto(() => map.easeTo({ padding: comPad(0), duration: 250 })); }
+  function pino(lat, lng) {
+    limparPino();
+    aoPronto(() => { mkPino = new maplibregl.Marker({ element: el('div', 'mk-pino', '<i></i>'), anchor: 'bottom' }).setLngLat([lng, lat]).addTo(map); });
+  }
+  function limparPino() { if (mkPino) { mkPino.remove(); mkPino = null; } }
 
   /* Limite de navegação = região padrão + (oficinas/origens fora dela). Só cresce quando há algo distante. */
   function limites() {
@@ -173,5 +182,5 @@
     }, 200);
   }
 
-  global.Mapa = { iniciar, setOficinas, setRotas, focar, destacar, ajustar, regiao, redimensionar, folga, get map() { return map; } };
+  global.Mapa = { iniciar, setOficinas, setRotas, focar, destacar, ajustar, regiao, redimensionar, margem, pino, limparPino, get map() { return map; } };
 })(window);

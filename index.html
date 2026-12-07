@@ -30,19 +30,23 @@
   <aside id="painelRotas" class="painel" aria-label="Rotas">
     <div id="arrasto" class="arrasto" aria-hidden="true"><i></i></div>
     <div class="painel-topo">
-      <div class="topo-linha"><b>Rotas</b><button id="btnRecolher" class="mini" title="Recolher painel" aria-label="Recolher painel" data-ic="voltar"></button></div>
+      <div class="topo-linha">
+        <button id="btnRecolher" class="btn-ocultar" aria-label="Ocultar painel e ver o mapa"><span data-ic="voltar"></span><b>Ocultar painel · ver o mapa</b></button>
+        <button id="btnLargura" class="btn" title="Alternar entre metade e tela cheia">Tela cheia</button>
+      </div>
       <div id="resumo" class="resumo"></div>
+      <button id="btnNovaRota" class="btn primario btn-nova">+ Nova rota</button>
       <div class="linha-btns"><button class="btn pequeno" id="btnEnquadrar">Ver tudo</button><button class="btn pequeno" id="btnRegiao">Região</button></div>
       <div class="busca-rota">
-        <label for="buscaRota" id="lblBuscaRota">Adicionar à Rota 1</label>
-        <input id="buscaRota" type="search" placeholder="Buscar para adicionar..." autocomplete="off">
+        <label for="buscaRota" id="lblBuscaRota">Pesquisar oficina</label>
+        <input id="buscaRota" type="search" placeholder="Nome, endereço, bairro ou cidade..." autocomplete="off">
         <div id="resultadosRota" class="lista-res"></div>
       </div>
     </div>
     <div id="listaRotas" class="painel-corpo"></div>
   </aside>
 
-  <button id="btnAbrirPainel" class="pill oculto" aria-label="Abrir painel de rotas"><span data-ic="rota"></span><b>Rotas</b><i id="pillN">0</i></button>
+  <button id="btnAbrirPainel" class="pill oculto" aria-label="Abrir painel de rotas"><span data-ic="rota"></span><b>Abrir rotas</b><i id="pillN">0</i></button>
   <section id="cardOficina" class="card oculto" aria-live="polite"></section>
 
   <nav id="bottombar">
@@ -76,6 +80,7 @@
 <script src="config.js"></script>
 <script src="roteamento.js"></script>
 <script src="rotas-store.js"></script>
+<script src="geocodificacao.js"></script>
 <script src="dados.js"></script>
 <script src="mapa.js"></script>
 <script src="app.js"></script>

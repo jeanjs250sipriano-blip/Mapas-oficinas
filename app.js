@@ -75,8 +75,9 @@
   function addParada(i, id) {
     const o = porId.get(id);
     if (!o) return;
+    if (i === 'novo' || i == null) { i = livre(); if (i < 0) return toast('Limite de 4 rotas. Exclua uma para criar outra.', 'erro'); }
     if (!ok(o)) return toast('Esta oficina não tem coordenadas válidas. Edite-a para informar a localização.', 'erro');
-    if (!rotas[i]) { rotas[i] = RotasStore.nova(i); origemPadrao(i); }
+    if (!rotas[i]) { rotas[i] = RotasStore.nova(i); origemPadrao(i); ui.aberta = i; }
     const r = rotas[i];
     if (r.paradas.some((p) => p.id === id && !p.removida)) return toast('Já está na ' + r.nome + '.');
     r.paradas = r.paradas.filter((p) => p.id !== id);
@@ -84,11 +85,13 @@
     invalidar(r); ui.ativa = i; if (ui.aberta == null) ui.aberta = i; commit();
     toast('Adicionada à ' + r.nome + ' (' + ativas(r).length + ')', 'sucesso');
   }
-  function removerParada(i, id) { const r = rotas[i]; if (!r) return; r.paradas = r.paradas.filter((p) => p.id !== id); invalidar(r); commit(); }
+    function removerParada(i, id) { const r = rotas[i]; if (!r) return; r.paradas = r.paradas.filter((p) => p.id !== id); invalidar(r); commit(); }
   function mover(i, k, d) {
     const r = rotas[i], j = k + d; if (!r || j < 0 || j >= r.paradas.length) return;
     const t = r.paradas[k]; r.paradas[k] = r.paradas[j]; r.paradas[j] = t; invalidar(r); commit();
   }
+  const existentes = () => [0, 1, 2, 3].filter((i) => rotas[i]);
+  const livre = () => rotas.findIndex((r) => !r);
   const noRota = (i, id) => !!rotas[i] && rotas[i].paradas.some((p) => p.id === id && !p.removida);
 
   /* ------------------------------------------------ otimização ------------------------------------------------ */
@@ -151,32 +154,93 @@
 
   /* ------------------------------------------------ busca ------------------------------------------------ */
   function indice() { oficinas.forEach((o) => { o._b = norm([o.nome, o.endereco, o.bairro, o.cidade, o.estado].filter(Boolean).join(' ')); }); }
-  function buscar(q) {
+  function buscar(q, max) {
     const t = norm(q).split(/\s+/).filter(Boolean); if (!t.length) return [];
     return oficinas.filter((o) => t.every((x) => o._b.includes(x)))
-      .sort((a, b) => (norm(a.nome).startsWith(t[0]) ? 0 : 1) - (norm(b.nome).startsWith(t[0]) ? 0 : 1) || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, 10);
+      .sort((a, b) => (norm(a.nome).startsWith(t[0]) ? 0 : 1) - (norm(b.nome).startsWith(t[0]) ? 0 : 1) || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, max || 10);
   }
-  function linhasRes(lista, modo) {
-    if (!lista.length) return '<div class="res-vazio">Nenhuma oficina encontrada.</div>';
-    return lista.map((o) => {
-      const sub = [o.endereco, o.bairro, o.cidade].filter(Boolean).join(' · ') || 'Sem endereço';
-      const acoes = modo === 'topo'
-        ? '<div class="chips">' + C.ROTAS.map((c, i) => '<button class="chip' + (noRota(i, o.id) ? ' sel' : '') + '" data-add="' + i + '" style="background:' + c.cor + ';color:' + c.texto + '" title="Rota ' + (i + 1) + '"' + (ok(o) ? '' : ' disabled') + '>R' + (i + 1) + '</button>').join('') + '</div>'
-        : '<button class="mini" data-add="' + ui.ativa + '" title="Adicionar à Rota ' + (ui.ativa + 1) + '"' + (ok(o) ? '' : ' disabled') + '>' + ic(noRota(ui.ativa, o.id) ? 'trash' : 'plus') + '</button>';
-      return '<div class="res" data-id="' + esc(o.id) + '"><div class="t"><b>' + esc(o.nome) + '</b><small>' + esc(sub) + (ok(o) ? '' : ' · sem coordenadas') + '</small></div>' + acoes + '</div>';
+  /** Destaca (sem diferenciar acentos) os termos pesquisados. */
+  function realce(txt, toks) {
+    const chars = Array.from(String(txt || '')), n = chars.map((c) => norm(c) || c.toLowerCase()), flat = n.join(''), mp = [];
+    n.forEach((s, i) => { for (let k = 0; k < s.length; k++) mp.push(i); });
+    const mk = new Array(chars.length).fill(false);
+    toks.forEach((t) => { if (!t) return; let p = 0; while ((p = flat.indexOf(t, p)) >= 0) { for (let k = p; k < p + t.length; k++) mk[mp[k]] = true; p += t.length; } });
+    let out = '', on = false;
+    chars.forEach((c, i) => { if (mk[i] && !on) { out += '<mark>'; on = true; } if (!mk[i] && on) { out += '</mark>'; on = false; } out += esc(c); });
+    return on ? out + '</mark>' : out;
+  }
+  function chipsRotas(o, card) {
+    const dis = ok(o) ? '' : ' disabled';
+    let h = existentes().map((i) => {
+      const c = C.ROTAS[i], on = noRota(i, o.id), lab = card ? (on ? '✓ ' : '') + rotas[i].nome : 'R' + (i + 1);
+      return '<button class="chip' + (on ? ' sel' : '') + '" ' + (card ? 'data-a="toggle-rota" data-r="' + i + '"' : 'data-add="' + i + '"') + ' style="background:' + c.cor + ';color:' + c.texto + '" title="' + esc(rotas[i].nome) + '"' + dis + '>' + esc(lab) + '</button>';
     }).join('');
+    if (livre() >= 0) h += '<button class="chip novo" ' + (card ? 'data-a="toggle-rota" data-r="novo"' : 'data-add="novo"') + ' title="Criar nova rota com esta oficina"' + dis + '>' + (card ? '+ Nova rota' : '+ Rota') + '</button>';
+    return h;
+  }
+  const destinoPainel = () => (rotas[ui.ativa] ? ui.ativa : (existentes()[0] != null ? existentes()[0] : 'novo'));
+  function linhasRes(lista, modo, q) {
+    const toks = norm(q).split(/\s+/).filter(Boolean);
+    let h = '';
+    if (!lista.length) h = '<div class="res-vazio">Nenhuma oficina encontrada.</div>';
+    else h = lista.map((o) => {
+      const sub = [o.endereco, o.bairro, o.cidade].filter(Boolean).join(' · ') || 'Sem endereço', tel = o.telefone ? ' · ' + o.telefone : '';
+      let acoes;
+      if (modo === 'topo') acoes = '<div class="chips">' + chipsRotas(o, false) + '</div>';
+      else {
+        const d = destinoPainel(), on = d !== 'novo' && noRota(d, o.id), cor = d === 'novo' ? C.ROTAS[Math.max(0, livre())] : C.ROTAS[d];
+        acoes = '<button class="btn-add' + (on ? ' on' : '') + '" data-add="' + d + '" style="background:' + cor.cor + ';color:' + cor.texto + '"' + (ok(o) ? '' : ' disabled') + '>' +
+          (!ok(o) ? 'Sem coordenadas' : on ? '✓ Na rota · remover' : d === 'novo' ? '+ Nova rota' : '+ ' + esc(rotas[d].nome)) + '</button>';
+      }
+      return '<div class="res" data-id="' + esc(o.id) + '"><div class="t"><b>' + realce(o.nome, toks) + '</b><small>' + realce(sub + tel, toks) + (ok(o) ? '' : ' · sem coordenadas') + '</small></div>' + acoes + '</div>';
+    }).join('');
+    if (modo === 'topo' && norm(q).length >= 3) h += '<div class="res res-end" data-end="1"><div class="t">🔎 Buscar “' + esc(q.trim()) + '” como endereço (rua)</div></div>';
+    return h;
   }
   function atualizarBuscas() {
     const q1 = $('#busca').value, box = $('#resultadosBusca');
-    if (q1.trim() && !box.classList.contains('oculto')) box.innerHTML = linhasRes(buscar(q1), 'topo');
-    const q2 = $('#buscaRota').value; $('#resultadosRota').innerHTML = q2.trim() ? linhasRes(buscar(q2), 'rota') : '';
-    $('#lblBuscaRota').textContent = 'Adicionar à ' + (rotas[ui.ativa] ? rotas[ui.ativa].nome : 'Rota ' + (ui.ativa + 1));
+    if (q1.trim() && !box.classList.contains('oculto') && !ui.sugEnd) box.innerHTML = linhasRes(buscar(q1), 'topo', q1);
+    const q2 = $('#buscaRota').value, d = destinoPainel();
+    if (q2.trim()) { const l = buscar(q2, 40); $('#resultadosRota').innerHTML = '<div class="cont-res">' + l.length + ' resultado' + (l.length === 1 ? '' : 's') + (l.length === 40 ? ' (refine a busca)' : '') + '</div>' + linhasRes(l, 'rota', q2); } else $('#resultadosRota').innerHTML = '';
+    $('#lblBuscaRota').textContent = 'Pesquisar oficina e adicionar à ' + (d === 'novo' ? 'nova rota' : rotas[d].nome);
+  }
+  async function buscarEndereco(q) {
+    const box = $('#resultadosBusca'); box.classList.remove('oculto'); ui.sugEnd = []; box.innerHTML = '<div class="res-vazio">Buscando endereço...</div>';
+    try {
+      const l = await Geo.buscar(q); ui.sugEnd = l;
+      box.innerHTML = l.length ? '<div class="res-cab">Endereços encontrados</div>' + l.map((s, i) => '<div class="res" data-sug="' + i + '"><div class="t"><b>' + esc(s.titulo) + '</b><small>' + esc(s.sub) + '</small></div></div>').join('') : '<div class="res-vazio">Nenhum endereço encontrado.</div>';
+    } catch (e) { ui.sugEnd = null; box.innerHTML = '<div class="res-vazio erro">' + esc(Geo.mensagemErro(e)) + '</div>'; }
+  }
+  function abrirEndereco(s) {
+    fecharCard(); ui.end = s; Mapa.pino(s.lat, s.lng);
+    const el = $('#cardOficina'); el.classList.remove('oculto'); el.classList.remove('mini');
+    const d = destinoPainel();
+    el.innerHTML = '<button class="mini fechar" data-a="fechar-card" aria-label="Fechar">' + ic('x') + '</button><h2>' + esc(s.titulo) + '</h2><div class="linhas"><span>' + esc(s.sub) + '</span><span><b>Coordenadas:</b> <span class="coord">' + s.lat.toFixed(6) + ', ' + s.lng.toFixed(6) + '</span></span><span>Local encontrado pelo Mapbox (não é uma oficina cadastrada).</span></div>' +
+      '<div class="linha-btns"><button class="btn primario" data-a="end-partida">Usar como partida da ' + (d === 'novo' ? 'nova rota' : esc(rotas[d].nome)) + '</button><button class="btn" data-a="fechar-card">Fechar</button></div>';
+    if (!largo()) $('#painelRotas').classList.add('escondido');
+    atualizarMargem(); Mapa.focar(s, true);
+  }
+  function partidaEndereco() {
+    const s = ui.end; if (!s) return;
+    let i = rotas[ui.ativa] ? ui.ativa : (existentes()[0] != null ? existentes()[0] : livre());
+    if (i < 0) return;
+    if (!rotas[i]) { rotas[i] = RotasStore.nova(i); }
+    ui.ativa = i; ui.aberta = i; setOrigem(i, { lat: s.lat, lng: s.lng, tipo: 'manual', label: s.titulo });
+    toast('Partida da ' + rotas[i].nome + ' definida.', 'sucesso'); fecharCard();
   }
   function aoClicarResultado(ev, modo) {
+    const end = ev.target.closest('[data-end]'), sug = ev.target.closest('[data-sug]');
+    if (end) return buscarEndereco($('#busca').value);
+    if (sug) { $('#resultadosBusca').classList.add('oculto'); $('#busca').blur(); return abrirEndereco(ui.sugEnd[+sug.dataset.sug]); }
     const add = ev.target.closest('[data-add]'), row = ev.target.closest('.res');
-    if (!row) return;
-    const id = row.dataset.id, i = add ? +add.dataset.add : null;
-    if (add) { if (add.disabled) return; if (modo === 'rota' && noRota(i, id)) removerParada(i, id); else addParada(i, id); return; }   // busca continua aberta
+    if (!row || !row.dataset.id) return;
+    const id = row.dataset.id;
+    if (add) {
+      if (add.disabled) return;
+      const i = add.dataset.add === 'novo' ? 'novo' : +add.dataset.add;
+      if (modo === 'rota' && i !== 'novo' && noRota(i, id)) removerParada(i, id); else addParada(i, id);
+      return;                                                  // a busca continua aberta
+    }
     if (modo === 'topo') { $('#resultadosBusca').classList.add('oculto'); $('#busca').blur(); }
     abrirCard(id, true);
   }
@@ -187,16 +251,16 @@
     ui.cardId = id; ui.cardMin = false; $('#cardOficina').classList.remove('oculto'); renderCard();
     if (!largo()) $('#painelRotas').classList.add('escondido');
     Mapa.destacar(ok(o) ? o : null);
-    if (ok(o)) requestAnimationFrame(() => Mapa.focar(o, largo() ? 0 : $('#cardOficina').offsetHeight, mudarZoom));
+    requestAnimationFrame(() => { atualizarMargem(); if (ok(o)) Mapa.focar(o, mudarZoom); });
   }
   function fecharCard() {
-    ui.cardId = null; ui.cardMin = false; $('#cardOficina').classList.add('oculto'); $('#painelRotas').classList.remove('escondido'); Mapa.destacar(null); Mapa.folga(0);
+    ui.cardId = null; ui.end = null; ui.cardMin = false; $('#cardOficina').classList.add('oculto'); $('#painelRotas').classList.remove('escondido'); Mapa.destacar(null); Mapa.limparPino(); atualizarMargem();
   }
   function renderCard(soChips) {
     const el = $('#cardOficina'); if (!ui.cardId) return;
     const o = porId.get(ui.cardId);
     if (!o) return fecharCard();
-    const chips = '<p>Adicionar à rota</p><div class="chips">' + C.ROTAS.map((c, i) => '<button class="chip" data-a="toggle-rota" data-r="' + i + '" style="background:' + c.cor + ';color:' + c.texto + '"' + (ok(o) ? '' : ' disabled') + '>' + (noRota(i, o.id) ? '✓ ' : '') + 'Rota ' + (i + 1) + '</button>').join('') + '</div>';
+    const chips = '<p>Adicionar à rota</p><div class="chips">' + chipsRotas(o, true) + '</div>';
     if (soChips && $('.rotas-add', el)) { $('.rotas-add', el).innerHTML = chips; return; }
     const tel = o.telefone ? String(o.telefone).replace(/[^\d+]/g, '') : '', link = R.linkOficina(o);
     const local = [o.bairro, o.cidade, o.estado].filter(Boolean).join(' · ');
@@ -224,7 +288,9 @@
     const f = (n, l, max, v, extra) => '<div class="campo"><label for="f_' + n + '">' + l + '</label><input id="f_' + n + '" name="' + n + '" maxlength="' + max + '" value="' + esc(v == null ? '' : v) + '"' + (extra || '') + '></div>';
     $('#formEditar').innerHTML = CAMPOS_FORM.map((c) => f(c[0], c[1], c[2], o[c[0]])).join('') +
       '<div class="duo">' + f('lat', 'Latitude', 20, o.lat, ' inputmode="decimal"') + f('lng', 'Longitude', 20, o.lng, ' inputmode="decimal"') + '</div>' +
-      '<button type="button" class="btn pequeno" data-a="extrair">Extrair coordenadas do link</button>';
+      '<button type="button" class="btn pequeno" data-a="extrair">Extrair coordenadas do link</button>' +
+      '<div class="campo" style="margin-top:12px"><label for="f_geo">Buscar coordenadas pelo endereço</label><div class="linha-geo"><input id="f_geo" maxlength="200" value="' + esc([o.endereco, o.cidade].filter(Boolean).join(', ')) + '" placeholder="Rua, número, cidade"><button type="button" class="btn pequeno" data-a="geo">Buscar</button></div></div><div id="geoSug"></div>';
+    ui.sugGeo = [];
     $('#erroEditar').textContent = ''; $('#modalEditar').classList.remove('oculto');
   }
   /** Mesmos formatos de link que o Equipeças Rota reconhece (extrairCoordsTexto). */
@@ -268,16 +334,32 @@
   }
 
   /* ------------------------------------------------ painel de rotas ------------------------------------------------ */
+  function reabrir() { if (ui.reabrirPainel) { ui.reabrirPainel = false; setRecolhido(false); } }
   function setRecolhido(v) {
     painel().classList.toggle('recolhido', v); $('#btnAbrirPainel').classList.toggle('oculto', !v);
     try { localStorage.setItem('equipecas_mapa_painel_recolhido', v ? '1' : '0'); } catch (_) {}
+    setTimeout(atualizarMargem, 30);
+  }
+  function setCheio(v) {
+    painel().classList.toggle('cheio', v); $('#btnLargura').textContent = v ? 'Metade da tela' : 'Tela cheia';
+    try { localStorage.setItem('equipecas_mapa_painel_cheio', v ? '1' : '0'); } catch (_) {}
+    setTimeout(atualizarMargem, 280);
+  }
+  /* Diz ao mapa quanto da tela está coberto por painéis, para centralizar no que sobra visível. */
+  function atualizarMargem() {
+    const m = { left: 0, bottom: 0 };
+    if (largo()) { if (!painel().classList.contains('recolhido')) m.left = painel().offsetWidth + 24; }
+    else if (!$('#cardOficina').classList.contains('oculto')) m.bottom = $('#cardOficina').offsetHeight;
+    Mapa.margem(m);
   }
   function renderResumo() {
     $('#pillN').textContent = rotas.reduce((s, r) => s + (r ? ativas(r).length : 0), 0);
-    $('#resumo').innerHTML = C.ROTAS.map((c, i) => {
-      const r = rotas[i];
-      return '<div class="rs ' + (!r ? 'vazia' : !r.visivel ? 'oculta' : '') + '" data-a="resumo" data-r="' + i + '" title="' + (r ? r.nome : 'Rota ' + (i + 1)) + '"><i style="background:' + c.cor + '"></i><b>' + (r ? ativas(r).length : 0) + '</b>R' + (i + 1) + (r && r.distKm ? ' · ' + Math.round(r.distKm) + ' km' : '') + '</div>';
+    $('#resumo').innerHTML = existentes().map((i) => {
+      const r = rotas[i], c = C.ROTAS[i];
+      return '<div class="rs ' + (!r.visivel ? 'oculta' : '') + '" data-a="resumo" data-r="' + i + '" title="' + esc(r.nome) + ' (toque para mostrar/ocultar)"><i style="background:' + c.cor + '"></i><b>' + ativas(r).length + '</b>R' + (i + 1) + (r.distKm ? ' · ' + Math.round(r.distKm) + ' km' : '') + '</div>';
     }).join('');
+    const nova = $('#btnNovaRota'), n = existentes().length;
+    nova.classList.toggle('oculto', n >= 4); nova.textContent = n ? '+ Nova rota (' + n + '/4)' : '+ Nova rota';
   }
   function htmlRota(i) {
     const cfg = C.ROTAS[i], r = rotas[i];
@@ -313,8 +395,9 @@
   }
   function renderRotas() {
     const lista = $('#listaRotas'), y = lista.scrollTop;
-    lista.innerHTML = [0, 1, 2, 3].map(htmlRota).join(''); lista.scrollTop = y;
-    $('#lblBuscaRota').textContent = 'Adicionar à ' + (rotas[ui.ativa] ? rotas[ui.ativa].nome : 'Rota ' + (ui.ativa + 1));
+    const ex = existentes();
+    lista.innerHTML = ex.length ? ex.map(htmlRota).join('') : '<div class="vazio-rotas"><b>Nenhuma rota ainda.</b><br>Toque em <b>+ Nova rota</b>, ou escolha uma oficina (pesquisa ou mapa) e use <b>+ Rota</b> para já começar por ela.</div>';
+    lista.scrollTop = y;
   }
   function pontosRota(r) { return (r.origem ? [r.origem] : []).concat(ativas(r)).concat(r.retorno ? [C.LOJA] : []); }
 
@@ -323,11 +406,11 @@
     switch (a) {
       case 'iniciar': iniciarRota(i); break;
       case 'abrir': ui.ativa = i; ui.aberta = ui.aberta === i ? null : i; renderRotas(); atualizarBuscas(); break;
-      case 'resumo': if (!r) { iniciarRota(i); break; } r.visivel = !r.visivel; commit(); break;
+      case 'resumo': if (!r) break; r.visivel = !r.visivel; commit(); break;
       case 'visivel': r.visivel = !r.visivel; commit(); break;
       case 'o-loja': setOrigem(i, { lat: C.LOJA.lat, lng: C.LOJA.lng, tipo: 'loja', label: C.LOJA.label + ' (loja)' }); break;
       case 'o-gps': capturarGps(i); break;
-      case 'o-mapa': ui.escolhendoOrigem = i; setSheet('min'); mostrarAviso('Toque no mapa para definir a partida da ' + r.nome, 'Cancelar', () => { ui.escolhendoOrigem = null; esconderAviso(); }); break;
+      case 'o-mapa': ui.escolhendoOrigem = i; setSheet('min'); if (largo() && !painel().classList.contains('recolhido')) { ui.reabrirPainel = true; setRecolhido(true); } mostrarAviso('Toque no mapa para definir a partida da ' + r.nome, 'Cancelar', () => { ui.escolhendoOrigem = null; esconderAviso(); reabrir(); }); break;
       case 'subir': mover(i, k, -1); break;
       case 'descer': mover(i, k, 1); break;
       case 'remover': removerParada(i, id); break;
@@ -371,6 +454,7 @@
       '<div class="aj-l"><span>Oficinas oficiais</span><span>' + oficinas.length + '</span></div><div class="aj-l"><span>No mapa</span><span>' + (oficinas.length - sem.length) + '</span></div>' +
       '<div class="aj-l"><span>Sem coordenadas</span><span>' + sem.length + '</span></div>' +
       (sem.length ? '<div class="aj-sem">' + sem.map((o) => '<div class="res" data-sem="' + esc(o.id) + '"><div class="t"><b>' + esc(o.nome) + '</b><small>' + esc(o.endereco || o.cidade || 'sem endereço') + '</small></div></div>').join('') + '</div>' : '') +
+      '<div class="aj-l"><span>Buscas de endereço neste mês</span><span>' + Geo.usosMes() + '</span></div>' +
       '<div class="aj-l"><span>Este aparelho</span><span>' + (ehCelular() ? 'celular/tablet (partida = localização)' : 'computador (partida = Equipeças)') + '</span></div>' +
       '<div class="aj-l"><span>Loja (partida/retorno)</span><span>' + C.LOJA.lat.toFixed(5) + ', ' + C.LOJA.lng.toFixed(5) + '</span></div>' +
       '<div class="linha-btns" style="margin-top:10px"><button class="btn" data-a="testar">Testar conexão</button><a class="btn" href="' + esc(C.EQUIPECAS_ROTA_URL) + '">Equipeças Rota</a></div><div id="resTeste" class="legenda"></div>';
@@ -416,7 +500,7 @@
       aoClicarOficina: (id) => abrirCard(id, false),
       aoClicarMapa: (ll) => {
         if (ui.escolhendoOrigem != null) {
-          const i = ui.escolhendoOrigem; ui.escolhendoOrigem = null; esconderAviso();
+          const i = ui.escolhendoOrigem; ui.escolhendoOrigem = null; esconderAviso(); reabrir();
           return setOrigem(i, { lat: ll.lat, lng: ll.lng, tipo: 'manual', label: 'Ponto escolhido no mapa' });
         }
         $('#resultadosBusca').classList.add('oculto'); if (ui.cardId) fecharCard();
@@ -425,16 +509,21 @@
     Mapa.setRotas(rotas); renderResumo(); renderRotas(); setSheet('meio');
     if (largo()) painel().classList.add('aberto');
     try { if (localStorage.getItem('equipecas_mapa_painel_recolhido') === '1') setRecolhido(true); } catch (_) {}
+    try { if (localStorage.getItem('equipecas_mapa_painel_cheio') === '1') setCheio(true); } catch (_) {}
     $('#btnRecolher').onclick = () => setRecolhido(true); $('#btnAbrirPainel').onclick = () => setRecolhido(false);
+    $('#btnLargura').onclick = () => setCheio(!painel().classList.contains('cheio'));
+    $('#btnNovaRota').onclick = () => { const i = livre(); if (i < 0) return toast('Limite de 4 rotas.', 'erro'); iniciarRota(i); if (!largo()) setSheet('cheio'); };
+    atualizarMargem(); if (largo()) setTimeout(() => Mapa.regiao(), 400);
     Dados.iniciar({ aoMudar: aoMudarDados, aoStatus: atualizarStatus });
 
     const busca = $('#busca'), box = $('#resultadosBusca');
-    busca.addEventListener('input', () => { if (!busca.value.trim()) return box.classList.add('oculto'); box.classList.remove('oculto'); box.innerHTML = linhasRes(buscar(busca.value), 'topo'); });
-    busca.addEventListener('focus', () => { if (busca.value.trim()) { box.classList.remove('oculto'); box.innerHTML = linhasRes(buscar(busca.value), 'topo'); } });
-    busca.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const r = buscar(busca.value)[0]; if (r) { box.classList.add('oculto'); busca.blur(); abrirCard(r.id, true); } } });
+    busca.addEventListener('input', () => { ui.sugEnd = null; if (!busca.value.trim()) return box.classList.add('oculto'); box.classList.remove('oculto'); box.innerHTML = linhasRes(buscar(busca.value), 'topo', busca.value); });
+    busca.addEventListener('focus', () => { if (busca.value.trim() && !ui.sugEnd) { box.classList.remove('oculto'); box.innerHTML = linhasRes(buscar(busca.value), 'topo', busca.value); } });
+    busca.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const r = buscar(busca.value)[0]; if (r) { box.classList.add('oculto'); busca.blur(); abrirCard(r.id, true); } else if (busca.value.trim().length >= 3) buscarEndereco(busca.value); });
     box.addEventListener('click', (e) => aoClicarResultado(e, 'topo'));
     document.addEventListener('click', (e) => { if (!e.composedPath().includes($('#buscaBox'))) box.classList.add('oculto'); });   // composedPath: o alvo pode ter sido redesenhado
     $('#buscaRota').addEventListener('input', atualizarBuscas);
+    $('#buscaRota').addEventListener('keydown', (e) => { if (e.key !== 'Enter') return; const d = destinoPainel(), r = buscar($('#buscaRota').value).find((o) => ok(o) && (d === 'novo' || !noRota(d, o.id))); if (r) addParada(d, r.id); });
     $('#resultadosRota').addEventListener('click', (e) => aoClicarResultado(e, 'rota'));
 
     $('#listaRotas').addEventListener('click', (e) => {
@@ -452,16 +541,26 @@
 
     $('#cardOficina').addEventListener('click', (e) => {
       const el = e.target.closest('[data-a]'); if (!el) return;
+      if (el.dataset.a === 'fechar-card' || el.dataset.a === 'end-partida') { if (el.dataset.a === 'fechar-card') fecharCard(); else partidaEndereco(); return; }
       const o = porId.get(ui.cardId); if (!o) return;
       if (el.dataset.a === 'fechar-card') fecharCard();
-      else if (el.dataset.a === 'min-card') { ui.cardMin = !ui.cardMin; renderCard(); if (!largo()) Mapa.folga(ui.cardMin ? 0 : $('#cardOficina').offsetHeight); }
+      else if (el.dataset.a === 'min-card') { ui.cardMin = !ui.cardMin; renderCard(); atualizarMargem(); }
+      else if (el.dataset.a === 'end-partida') partidaEndereco();
       else if (el.dataset.a === 'editar') pedirSenha(() => abrirEdicao(o.id));
-      else if (el.dataset.a === 'toggle-rota') { const i = +el.dataset.r; if (noRota(i, o.id)) removerParada(i, o.id); else addParada(i, o.id); }
+      else if (el.dataset.a === 'toggle-rota') { const i = el.dataset.r === 'novo' ? 'novo' : +el.dataset.r; if (i !== 'novo' && noRota(i, o.id)) removerParada(i, o.id); else addParada(i, o.id); }
     });
     $('#btnSenhaOk').onclick = confirmarSenha;
     $('#inputSenha').addEventListener('keydown', (e) => { if (e.key === 'Enter') confirmarSenha(); });
     $('#btnSalvarEdicao').onclick = salvarEdicao;
     $('#formEditar').addEventListener('click', (e) => {
+      const g = e.target.closest('[data-a="geo"]'), gs = e.target.closest('[data-g]');
+      if (gs) { const s = ui.sugGeo[+gs.dataset.g]; $('#f_lat').value = s.lat; $('#f_lng').value = s.lng; $('#geoSug').innerHTML = '<div class="legenda">Coordenadas preenchidas (' + esc(s.titulo) + '). Confira e salve.</div>'; return; }
+      if (g) {
+        $('#geoSug').innerHTML = '<div class="legenda">Buscando...</div>';
+        Geo.buscar($('#f_geo').value).then((l) => { ui.sugGeo = l; $('#geoSug').innerHTML = l.length ? l.map((s, i) => '<div class="res" data-g="' + i + '"><div class="t"><b>' + esc(s.titulo) + '</b><small>' + esc(s.sub) + '</small></div></div>').join('') + '<div class="legenda">Toque no resultado correto para preencher latitude/longitude.</div>' : '<div class="legenda">Nenhum endereço encontrado.</div>'; })
+          .catch((err) => { $('#geoSug').innerHTML = '<div class="erro-txt">' + esc(Geo.mensagemErro(err)) + '</div>'; });
+        return;
+      }
       if (!e.target.closest('[data-a="extrair"]')) return;
       const c = extrairCoords($('#f_mapsLink').value) || extrairCoords($('#f_lat').value + ',' + $('#f_lng').value);
       if (!c) return ($('#erroEditar').textContent = 'Não encontrei coordenadas nesse link. Cole um link completo do Google Maps (não encurtado).');
@@ -475,7 +574,7 @@
     $('#btnAjustesTop').onclick = abrirAjustes;
     $$('.tab-btn').forEach((b) => b.addEventListener('click', () => aba(b.dataset.tab)));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { $$('.modal').forEach((m) => m.classList.add('oculto')); box.classList.add('oculto'); } });
-    addEventListener('resize', () => Mapa.redimensionar());
+    addEventListener('resize', () => { Mapa.redimensionar(); atualizarMargem(); });
 
     const arr = $('#arrasto'); let y0 = null, h0 = 0, moveu = false;      // arrastar a folha inferior (celular)
     arr.addEventListener('pointerdown', (e) => { y0 = e.clientY; h0 = painel().offsetHeight; moveu = false; painel().style.transition = 'none'; arr.setPointerCapture(e.pointerId); });

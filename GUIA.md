@@ -12,6 +12,7 @@ App independente (HTML/CSS/JS puro, sem build) que lê as **oficinas oficiais** 
 | `firebase-config.js` | Configuração pública do Firebase — **cópia exata** da do Equipeças Rota (projeto `equipecas-rotas`) |
 | `dados.js` | Firestore: `onSnapshot` de `oficinas_oficiais` + `oficinas_excluidas`; edição de oficina (transação) |
 | `roteamento.js` | Otimização, cliente OSRM (cache, fila, retentativa), links do Google Maps |
+| `geocodificacao.js` | Busca de endereço (rua) com o **mesmo Mapbox do Equipeças Rota** (mesmo token, mesmas regras, mesma contagem de usos) |
 | `rotas-store.js` | Salva as rotas no `localStorage` do aparelho |
 | `mapa.js` | Tudo do MapLibre (clusters, linhas, marcadores). Trocar de biblioteca = reescrever só este arquivo |
 | `app.js` | Interface e fluxo |
@@ -36,6 +37,7 @@ App independente (HTML/CSS/JS puro, sem build) que lê as **oficinas oficiais** 
 
 - Carregados por `<script>` em `index.html` (MapLibre 4.7.1, via unpkg). O estilo é `https://tiles.openfreemap.org/styles/liberty` (claro, parecido com o Google Maps).
 - **Não precisa de chave, token nem cadastro.** O OpenFreeMap é gratuito, mas sem garantia de disponibilidade; se um dia cair, troque `MAP_STYLE` em `config.js` por outro estilo vetorial.
+- **Perímetro:** `REGIAO` (limite de arrastar/afastar) é um pouco maior que `VISTA_INICIAL` (o enquadramento ao abrir e o botão "Região"). Para afastar mais ou menos, mexa nesses dois números em `config.js` `[oeste, sul, leste, norte]`.
 - **Sobre "não carregar o Brasil inteiro":** o mapa vetorial só baixa os blocos da tela. O que o app faz é **travar a navegação em Curitiba e região** (`REGIAO` em `config.js`: Fazenda Rio Grande, São José dos Pinhais, Rio Branco do Sul, Araucária, Mandirituba, Campo Largo…). Se existir uma oficina (ou ponto de partida) fora dessa área, o limite **cresce sozinho** para alcançá-la. Todas as 326 oficinas com coordenadas do backup enviado já cabem na região padrão.
 
 ## D. OSRM e otimização
@@ -98,3 +100,17 @@ Nada mais no Rota muda. O botão "voltar" do Mapa já aponta para `https://jeanj
 - Os documentos **não têm campo `bairro`**; o app mostra `cidade`/`estado` e, se algum dia existir `bairro`, ele aparece e entra na busca. Nada foi inventado nem criado nos documentos.
 - 1 oficina do backup (**Kiko**, Umbará) está sem coordenadas: aparece em Ajustes e pode ser corrigida pelo Editar.
 - Oficinas excluídas (lápide ou `deletada`) somem do mapa; se estiverem numa rota, ficam riscadas até você removê-las.
+
+## H. Busca de endereço (Mapbox, igual ao Equipeças Rota)
+
+- Na barra de busca do topo, digite uma rua e aperte **Enter** (ou toque em "🔎 Buscar … como endereço"). Aparecem até 5 resultados; ao tocar em um, o mapa vai até lá com um pino e o card oferece **"Usar como partida"** da rota ativa.
+- Ao **editar uma oficina**, o campo "Buscar coordenadas pelo endereço" preenche latitude/longitude. Nada é aplicado sozinho: só quando você toca no resultado certo (mesma regra do Rota).
+- A busca só roda quando você pede (Enter/botão), nunca a cada letra, e repete a mesma pergunta sem gastar cota (cache).
+- **Token:** é o mesmo token público do Equipeças Rota, copiado de lá. No Mapbox ele é **restrito por URL**: se aparecer "O Mapbox recusou o token para este site", entre em account.mapbox.com → Access tokens → esse token → **URL restrictions** e adicione `https://SEU-USUARIO.github.io/equipecas-mapa/` (ou, se já estiver como `*.github.io`, nada a fazer).
+- **Contagem de usos:** usa a mesma chave do Rota; como os dois apps ficam no mesmo domínio `github.io`, somam juntos. Aparece em **Ajustes → Buscas de endereço neste mês**.
+
+## Novidades da versão 2 (uso no computador)
+- Painel de rotas com **metade da tela** (botão **Tela cheia** alterna) e botão grande **Ocultar painel · ver o mapa**; quando oculto, fica um botão grande **Abrir rotas**. O mapa centraliza no espaço que sobra.
+- **+ Nova rota** (até 4) no lugar dos 4 quadros vazios: a 1ª é azul, depois laranja, verde e amarela. Rotas fechadas ficam recolhidas.
+- Pesquisa de oficinas maior, com termos destacados, até 40 resultados, botão com o nome da rota de destino e **Enter** adiciona o 1º resultado. A busca continua aberta depois de adicionar.
+- Testes adicionais para conferir no real: busca de endereço (Mapbox) e painel em metade/tela cheia.
