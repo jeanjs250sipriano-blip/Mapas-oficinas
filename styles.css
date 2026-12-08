@@ -193,3 +193,42 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stro
 }
 @media (max-width:899px){.painel.s-min #btnNovaRota{display:none}}
 #topbar{z-index:50}
+
+/* ===== v4: barra de controles fina + 2 colunas (Oficinas | Rotas) ===== */
+.painel.s-min{height:120px}
+.painel-barra{display:flex;align-items:center;gap:6px;padding:2px 12px 8px;flex-shrink:0}
+.pb-titulo{font-size:15px;margin-right:auto;letter-spacing:-.01em}
+.tb{min-height:34px;padding:0 11px;border-radius:10px;border:1.5px solid var(--borda);background:#fff;font-size:13px;font-weight:600;color:var(--texto);display:inline-flex;align-items:center;gap:6px;box-shadow:none}
+.tb:active{background:var(--hover)} .tb svg.i{width:16px;height:16px}
+.tb-ic{width:34px;padding:0;justify-content:center}
+.tb.escuro{background:#0F172A;border-color:#0F172A;color:#fff}
+.so-desk{display:none}
+.painel-grade{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;overflow-y:auto;padding:0 12px 12px;-webkit-overflow-scrolling:touch}
+.col-busca,.col-rotas{display:flex;flex-direction:column;gap:8px;min-width:0}
+.rotas-cab{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .rotas-cab .resumo{flex:1;min-width:0}
+.btn-nova{width:auto!important;min-height:36px!important;padding:0 14px;font-size:13.5px!important;border-radius:11px!important;flex-shrink:0}
+.busca-rota label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--texto);margin-bottom:5px}
+.busca-rota label .dest{font-size:12px;font-weight:700;color:var(--sec)}
+.rs{min-width:54px;padding:4px 4px 3px;border-radius:10px} .rs b{font-size:15px}
+.rota-cab{padding:8px 8px 8px 10px} .rota-corpo{padding:0 10px 10px} .rota-corpo>*{margin-top:8px}
+.paradas{max-height:32vh;overflow:auto}
+@media (max-width:899px){
+  .painel.s-min .col-busca,.painel.s-min #listaRotas{display:none}
+  .painel.s-min .painel-grade{overflow:hidden}
+}
+@media (min-width:900px){
+  .painel{container-type:inline-size;container-name:painel}
+  .so-desk{display:inline-flex}
+  .painel-barra{padding-top:10px}
+  .lista-res{max-height:min(32vh,320px)}
+  .pill{height:44px;padding:0 16px 0 14px;font-size:14px;gap:8px}
+}
+@container painel (min-width:620px){
+  .painel-grade{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:12px;overflow:hidden}
+  .col-busca,.col-rotas{min-height:0;overflow:hidden}
+  .col-busca .busca-rota{display:flex;flex-direction:column;min-height:0;flex:1}
+  .col-busca .lista-res{flex:1;max-height:none;min-height:0}
+  .col-rotas .lista-rotas{flex:1;min-height:0;overflow-y:auto;padding-bottom:6px}
+  .paradas{max-height:26vh}
+}
+@container painel (min-width:1100px){ .painel-grade{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} }

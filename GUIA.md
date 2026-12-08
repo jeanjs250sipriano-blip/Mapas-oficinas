@@ -114,3 +114,8 @@ Nada mais no Rota muda. O botão "voltar" do Mapa já aponta para `https://jeanj
 - **+ Nova rota** (até 4) no lugar dos 4 quadros vazios: a 1ª é azul, depois laranja, verde e amarela. Rotas fechadas ficam recolhidas.
 - Pesquisa de oficinas maior, com termos destacados, até 40 resultados, botão com o nome da rota de destino e **Enter** adiciona o 1º resultado. A busca continua aberta depois de adicionar.
 - Testes adicionais para conferir no real: busca de endereço (Mapbox) e painel em metade/tela cheia.
+
+## Novidades da versão 3 (painel mais enxuto)
+- Controles viraram uma **barra fina** (Ver tudo · Região · tela cheia · Ocultar). O resto do painel é só conteúdo.
+- Em telas largas o painel se divide em **duas colunas**: **Oficinas** (pesquisa e lista A–Z, já aberta) à esquerda e **Rotas** (resumo, + Nova rota, cartões) à direita. Em telas mais estreitas elas se empilham.
+- A etiqueta "→ Rota X" ao lado de *Oficinas* mostra para qual rota o botão "+ Rota" vai adicionar.

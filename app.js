@@ -10,7 +10,7 @@
     info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', x: '<path d="M18 6L6 18M6 6l12 12"/>',
     eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
     eyeoff: '<path d="M3 3l18 18M10.6 6.1A10 10 0 0112 6c6.5 0 10 6 10 6a17 17 0 01-3 3.7M6.6 6.6A17 17 0 002 12s3.5 6 10 6a10 10 0 004.2-.9"/>',
-    up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', plus: '<path d="M12 5v14M5 12h14"/>', min: '<path d="M5 12h14"/>'
+    up: '<path d="M6 15l6-6 6 6"/>', down: '<path d="M6 9l6 6 6-6"/>', trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>', plus: '<path d="M12 5v14M5 12h14"/>', min: '<path d="M5 12h14"/>', expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>'
   };
   const ic = (n) => '<svg class="i" viewBox="0 0 24 24">' + ICONS[n] + '</svg>';
   const esc = (s) => (s == null ? '' : String(s)).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -201,8 +201,10 @@
     const q1 = $('#busca').value, box = $('#resultadosBusca');
     if (q1.trim() && !box.classList.contains('oculto') && !ui.sugEnd) box.innerHTML = linhasRes(buscar(q1), 'topo', q1);
     const q2 = $('#buscaRota').value, d = destinoPainel();
-    if (q2.trim()) { const l = buscar(q2, 40); $('#resultadosRota').innerHTML = '<div class="cont-res">' + l.length + ' resultado' + (l.length === 1 ? '' : 's') + (l.length === 40 ? ' (refine a busca)' : '') + '</div>' + linhasRes(l, 'rota', q2); } else $('#resultadosRota').innerHTML = '';
-    $('#lblBuscaRota').textContent = 'Pesquisar oficina e adicionar à ' + (d === 'novo' ? 'nova rota' : rotas[d].nome);
+    if (q2.trim()) { const l = buscar(q2, 40); $('#resultadosRota').innerHTML = '<div class="cont-res">' + l.length + ' resultado' + (l.length === 1 ? '' : 's') + (l.length === 40 ? ' (refine a busca)' : '') + '</div>' + linhasRes(l, 'rota', q2); }
+    else if (largo()) { const l = oficinas.slice().sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR')).slice(0, 60); $('#resultadosRota').innerHTML = '<div class="cont-res">' + oficinas.length + ' oficinas · digite para filtrar</div>' + linhasRes(l, 'rota', ''); }
+    else $('#resultadosRota').innerHTML = '';
+    const dest = $('#lblBuscaRota'); dest.textContent = '→ ' + (d === 'novo' ? 'nova rota' : rotas[d].nome); dest.style.color = C.ROTAS[d === 'novo' ? Math.max(0, livre()) : d].cor;
   }
   async function buscarEndereco(q) {
     const box = $('#resultadosBusca'); box.classList.remove('oculto'); ui.sugEnd = []; box.innerHTML = '<div class="res-vazio">Buscando endereço...</div>';
@@ -341,7 +343,7 @@
     setTimeout(atualizarMargem, 30);
   }
   function setCheio(v) {
-    painel().classList.toggle('cheio', v); $('#btnLargura').textContent = v ? 'Metade da tela' : 'Tela cheia';
+    painel().classList.toggle('cheio', v); $('#btnLargura').innerHTML = ic(v ? 'shrink' : 'expand'); $('#btnLargura').title = v ? 'Voltar para metade da tela' : 'Ocupar a tela inteira';
     try { localStorage.setItem('equipecas_mapa_painel_cheio', v ? '1' : '0'); } catch (_) {}
     setTimeout(atualizarMargem, 280);
   }
@@ -375,10 +377,10 @@
       (g && g.estado === 'erro' ? '<br><span style="color:#B91C1C">' + esc(g.msg) + '</span>' : '') + '</div>' +
       '<div class="seg"><button class="btn' + (o && o.tipo === 'loja' ? ' on' : '') + '" data-a="o-loja" data-r="' + i + '">Equipeças</button><button class="btn' + (o && o.tipo === 'gps' ? ' on' : '') + '" data-a="o-gps" data-r="' + i + '">' + (g && g.estado === 'erro' ? 'Tentar localização' : 'Minha localização') + '</button><button class="btn' + (o && o.tipo === 'manual' ? ' on' : '') + '" data-a="o-mapa" data-r="' + i + '">No mapa</button></div>';
     h += '<label class="sw"><span>Retornar à Equipeças no fim</span><input type="checkbox" data-a="retorno" data-r="' + i + '"' + (r.retorno ? ' checked' : '') + '></label>';
-    h += r.paradas.length ? '<div>' + r.paradas.map((p, k) => '<div class="parada' + (p.removida ? ' removida' : '') + '"><span class="n" style="background:' + cfg.cor + ';color:' + cfg.texto + '">' + (k + 1) + '</span><div class="t" data-a="ver-parada" data-r="' + i + '" data-id="' + esc(p.id) + '"><b>' + esc(p.nome) + '</b>' + (p.removida ? '<small>Removida do cadastro ou sem coordenadas</small>' : '') + '</div>' +
+    h += r.paradas.length ? '<div class="paradas">' + r.paradas.map((p, k) => '<div class="parada' + (p.removida ? ' removida' : '') + '"><span class="n" style="background:' + cfg.cor + ';color:' + cfg.texto + '">' + (k + 1) + '</span><div class="t" data-a="ver-parada" data-r="' + i + '" data-id="' + esc(p.id) + '"><b>' + esc(p.nome) + '</b>' + (p.removida ? '<small>Removida do cadastro ou sem coordenadas</small>' : '') + '</div>' +
       '<button class="mini" data-a="subir" data-r="' + i + '" data-k="' + k + '"' + (k === 0 ? ' disabled' : '') + ' aria-label="Subir">' + ic('up') + '</button><button class="mini" data-a="descer" data-r="' + i + '" data-k="' + k + '"' + (k === r.paradas.length - 1 ? ' disabled' : '') + ' aria-label="Descer">' + ic('down') + '</button>' +
       '<button class="mini perigo" data-a="remover" data-r="' + i + '" data-id="' + esc(p.id) + '" aria-label="Remover">' + ic('x') + '</button></div>').join('') + '</div>'
-      : '<div class="bloco">Busque uma oficina acima ou toque nos pontos do mapa para adicionar.</div>';
+      : '<div class="bloco">Pesquise em Oficinas ou toque nos pontos do mapa para adicionar.</div>';
     if (r.otimizada && r.geometria) h += '<div class="bloco"><b>Otimizada:</b> ' + fmtKm(r.distKm) + (r.durMin ? ' · ' + fmtMin(r.durMin) : '') + (r.metodo ? ' · ordem por ' + r.metodo : '') + '</div>';
     else if (r.otimizada) h += '<div class="bloco alerta">Ordem otimizada, mas sem o trajeto real desenhado.</div><button class="btn" data-a="desenhar" data-r="' + i + '"' + (busy ? ' disabled' : '') + '>Tentar desenhar o trajeto</button>';
     else if (n) h += '<div class="bloco">Rota <b>provisória</b>: a linha tracejada só liga os pontos na ordem atual. Toque em OTIMIZAR ROTA para calcular a melhor sequência e o trajeto pelas ruas.</div>';
@@ -511,6 +513,7 @@
     try { if (localStorage.getItem('equipecas_mapa_painel_recolhido') === '1') setRecolhido(true); } catch (_) {}
     try { if (localStorage.getItem('equipecas_mapa_painel_cheio') === '1') setCheio(true); } catch (_) {}
     $('#btnRecolher').onclick = () => setRecolhido(true); $('#btnAbrirPainel').onclick = () => setRecolhido(false);
+    $('#btnLargura').innerHTML = ic('expand');
     $('#btnLargura').onclick = () => setCheio(!painel().classList.contains('cheio'));
     $('#btnNovaRota').onclick = () => { const i = livre(); if (i < 0) return toast('Limite de 4 rotas.', 'erro'); iniciarRota(i); if (!largo()) setSheet('cheio'); };
     atualizarMargem(); if (largo()) setTimeout(() => Mapa.regiao(), 400);
@@ -578,10 +581,10 @@
 
     const arr = $('#arrasto'); let y0 = null, h0 = 0, moveu = false;      // arrastar a folha inferior (celular)
     arr.addEventListener('pointerdown', (e) => { y0 = e.clientY; h0 = painel().offsetHeight; moveu = false; painel().style.transition = 'none'; arr.setPointerCapture(e.pointerId); });
-    arr.addEventListener('pointermove', (e) => { if (y0 == null) return; if (Math.abs(y0 - e.clientY) > 4) moveu = true; painel().style.height = Math.max(92, Math.min(maxH(), h0 + (y0 - e.clientY))) + 'px'; });
+    arr.addEventListener('pointermove', (e) => { if (y0 == null) return; if (Math.abs(y0 - e.clientY) > 4) moveu = true; painel().style.height = Math.max(120, Math.min(maxH(), h0 + (y0 - e.clientY))) + 'px'; });
     const fim = () => {
       if (y0 == null) return; const h = painel().offsetHeight; y0 = null; painel().style.transition = ''; painel().style.height = '';
-      const alvos = { min: 92, meio: innerHeight * .46, cheio: maxH() }; let best = 'meio', bd = 1e9;
+      const alvos = { min: 120, meio: innerHeight * .46, cheio: maxH() }; let best = 'meio', bd = 1e9;
       if (!moveu) best = painel().classList.contains('s-min') ? 'meio' : painel().classList.contains('s-cheio') ? 'min' : 'cheio';
       else Object.keys(alvos).forEach((k) => { const d = Math.abs(alvos[k] - h); if (d < bd) { bd = d; best = k; } });
       setSheet(best);
